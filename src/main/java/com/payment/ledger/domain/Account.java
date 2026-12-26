@@ -20,11 +20,11 @@ public class Account {
     private String currency;
 
     @Column(nullable = false)
-    private double balance;
+    private long balance;
 
     protected Account() {}
 
-    public Account(String name, String currency, double balance) {
+    public Account(String name, String currency, long balance) {
         this.name = name;
         this.currency = currency;
         this.balance = balance;
@@ -33,6 +33,6 @@ public class Account {
     public Long getId() { return id; }
     public String getName() { return name; }
     public String getCurrency() { return currency; }
-    public double getBalance() { return balance; }
-    public void setBalance(double balance) { this.balance = balance; }
+    public long getBalance() { return balance; }
+    public void setBalance(long balance) { this.balance = balance; }
 }

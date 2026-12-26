@@ -22,7 +22,7 @@ public class AccountController {
     @PostMapping("/accounts")
     public Account createAccount(@RequestParam String name,
                                  @RequestParam String currency,
-                                 @RequestParam double balance) {
+                                 @RequestParam long balance) {
         return accountRepository.save(new Account(name, currency, balance));
     }
 
@@ -34,7 +34,7 @@ public class AccountController {
     @PostMapping("/transfers")
     public String transfer(@RequestParam Long fromId,
                            @RequestParam Long toId,
-                           @RequestParam double amount) {
+                           @RequestParam long amount) {
         transferService.transfer(fromId, toId, amount);
         return "OK";
     }

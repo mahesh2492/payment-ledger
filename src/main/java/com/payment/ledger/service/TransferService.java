@@ -13,7 +13,7 @@ public class TransferService {
         this.accountRepository = accountRepository;
     }
 
-    public void transfer(Long fromId, Long toId, double amount) {
+    public void transfer(Long fromId, Long toId, long amount) {
         Account sender = accountRepository.findById(fromId).orElseThrow();
         Account receiver = accountRepository.findById(toId).orElseThrow();
 
