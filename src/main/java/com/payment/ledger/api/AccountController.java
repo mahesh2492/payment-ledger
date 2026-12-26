@@ -20,10 +20,8 @@ public class AccountController {
     }
 
     @PostMapping("/accounts")
-    public Account createAccount(@RequestParam String name,
-                                 @RequestParam String currency,
-                                 @RequestParam long balance) {
-        return accountRepository.save(new Account(name, currency, balance));
+    public Account createAccount(@RequestBody CreateAccountRequest request) {
+        return accountRepository.save(new Account(request.name(),request.currency(), request.balance()));
     }
 
     @GetMapping("/accounts")
@@ -32,10 +30,11 @@ public class AccountController {
     }
 
     @PostMapping("/transfers")
-    public String transfer(@RequestParam Long fromId,
-                           @RequestParam Long toId,
-                           @RequestParam long amount) {
-        transferService.transfer(fromId, toId, amount);
+    public String transfer(@RequestBody TransferRequest request) {
+        transferService.transfer(request.fromId(), request.toId(), request.amount());
         return "OK";
     }
+
+    public record CreateAccountRequest(String name, String currency, long balance) {}
+    public record TransferRequest(Long fromId, Long toId, long amount) {}
 }

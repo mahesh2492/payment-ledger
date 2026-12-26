@@ -4,6 +4,7 @@ import com.payment.ledger.domain.Account;
 import com.payment.ledger.domain.Direction;
 import com.payment.ledger.domain.LedgerEntry;
 import com.payment.ledger.domain.LedgerTransaction;
+import com.payment.ledger.exception.InsufficientFundsException;
 import com.payment.ledger.repository.AccountRepository;
 import com.payment.ledger.repository.LedgerEntryRepository;
 import com.payment.ledger.repository.LedgerTransactionRepository;
@@ -33,6 +34,10 @@ public class TransferService {
 
         Account sender = accountRepository.findById(fromId).orElseThrow();
         Account receiver = accountRepository.findById(toId).orElseThrow();
+
+        if (sender.getBalance() < amount) {
+            throw new InsufficientFundsException(sender.getId(), sender.getBalance(), amount);
+        }
 
         if (!sender.getCurrency().equals(receiver.getCurrency())) {
             throw new IllegalArgumentException(
