@@ -1,0 +1,5 @@
+package com.payment.ledger.domain;
+
+public enum Direction {
+    DEBIT, CREDIT
+}
