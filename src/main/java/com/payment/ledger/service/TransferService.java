@@ -32,8 +32,19 @@ public class TransferService {
             throw new IllegalArgumentException("Amount must be greater than 0");
         }
 
-        Account sender = accountRepository.findById(fromId).orElseThrow();
-        Account receiver = accountRepository.findById(toId).orElseThrow();
+        if (fromId.equals(toId)) {
+            throw new IllegalArgumentException("Cannot transfer to the same account");
+        }
+
+        // Acquire row locks in ascending ID order to prevent deadlocks
+        Long firstId = fromId < toId ? fromId : toId;
+        Long secondId = fromId < toId ? toId : fromId;
+
+        Account first = accountRepository.findByIdForUpdate(firstId).orElseThrow();
+        Account second = accountRepository.findByIdForUpdate(secondId).orElseThrow();
+
+        Account sender = fromId.equals(firstId) ? first : second;
+        Account receiver = fromId.equals(firstId) ? second : first;
 
         if (sender.getBalance() < amount) {
             throw new InsufficientFundsException(sender.getId(), sender.getBalance(), amount);
