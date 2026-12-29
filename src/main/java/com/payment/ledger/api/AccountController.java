@@ -30,8 +30,10 @@ public class AccountController {
     }
 
     @PostMapping("/transfers")
-    public String transfer(@RequestBody TransferRequest request) {
-        transferService.transfer(request.fromId(), request.toId(), request.amount());
+    public String transfer(
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @RequestBody TransferRequest request) {
+        transferService.transfer(request.fromId(), request.toId(), request.amount(), idempotencyKey);
         return "OK";
     }
 

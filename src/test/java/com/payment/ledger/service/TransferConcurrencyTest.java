@@ -9,6 +9,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,11 +36,14 @@ class TransferConcurrencyTest {
     private Long aliceId;
     private Long charlieId;
 
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
     @BeforeEach
     void setUp() {
-        ledgerEntryRepository.deleteAll();
-        ledgerTransactionRepository.deleteAll();
-        accountRepository.deleteAll();
+        jdbcTemplate.execute(
+                "TRUNCATE TABLE ledger_entries, ledger_transactions, accounts RESTART IDENTITY CASCADE"
+        );
 
         aliceId = accountRepository.save(new Account("Alice", "INR", 100L)).getId();
         charlieId = accountRepository.save(new Account("Charlie", "INR", 0L)).getId();
@@ -64,7 +68,7 @@ class TransferConcurrencyTest {
                 ready.countDown();
                 try {
                     start.await();
-                    transferService.transfer(aliceId, charlieId, transferAmount);
+                    transferService.transfer(aliceId, charlieId, transferAmount, java.util.UUID.randomUUID().toString());
                     succeeded.incrementAndGet();
                 } catch (InsufficientFundsException e) {
                     rejected.incrementAndGet();

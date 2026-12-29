@@ -21,4 +21,14 @@ public class ApiExceptionHandler {
         problem.setProperty("requested", ex.getRequested());
         return problem;
     }
+
+    @ExceptionHandler(IdempotencyConflictException.class)
+    public ProblemDetail handleIdempotencyConflict(IdempotencyConflictException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT,
+                ex.getMessage()
+        );
+        problem.setTitle("Idempotency conflict");
+        return problem;
+    }
 }

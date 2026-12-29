@@ -1,5 +1,6 @@
 package com.payment.ledger.service;
 
+import com.payment.ledger.api.IdempotencyConflictException;
 import com.payment.ledger.domain.Account;
 import com.payment.ledger.domain.Direction;
 import com.payment.ledger.domain.LedgerEntry;
@@ -27,13 +28,28 @@ public class TransferService {
     }
 
     @Transactional
-    public void transfer(Long fromId, Long toId, long amount) {
+    public void transfer(Long fromId, Long toId, long amount, String idempotencyKey) {
         if (amount <= 0) {
             throw new IllegalArgumentException("Amount must be greater than 0");
         }
 
         if (fromId.equals(toId)) {
             throw new IllegalArgumentException("Cannot transfer to the same account");
+        }
+
+        String requestHash = hashRequest(fromId, toId, amount);
+
+        if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+            var existing = ledgerTransactionRepository.findByIdempotencyKey(idempotencyKey);
+            if (existing.isPresent()) {
+                LedgerTransaction tx = existing.get();
+                if (!requestHash.equals(tx.getRequestHash())) {
+                    throw new IdempotencyConflictException(
+                            "Idempotency-Key '" + idempotencyKey + "' was already used with different transfer parameters"
+                    );
+                }
+                return; // Safe no-op replay: money was already moved
+            }
         }
 
         // Acquire row locks in ascending ID order to prevent deadlocks
@@ -61,7 +77,7 @@ public class TransferService {
 
         // New entities: still require save()
         LedgerTransaction tx = ledgerTransactionRepository.save(
-                new LedgerTransaction("Transfer from " + fromId + " to " + toId)
+                new LedgerTransaction("Transfer from " + fromId + " to " + toId, idempotencyKey, requestHash)
         );
         ledgerEntryRepository.save(
                 new LedgerEntry(tx.getId(), fromId, Direction.DEBIT, amount, sender.getCurrency())
@@ -70,5 +86,16 @@ public class TransferService {
                 new LedgerEntry(tx.getId(), toId, Direction.CREDIT, amount, receiver.getCurrency())
         );
 
+    }
+
+    private String hashRequest(Long fromId, Long toId, long amount) {
+        try {
+            var digest = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest((fromId + ":" + toId + ":" + amount)
+                    .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return java.util.HexFormat.of().formatHex(hash);
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 not available", e);
+        }
     }
 }
